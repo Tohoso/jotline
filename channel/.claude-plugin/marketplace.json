@@ -1,0 +1,14 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "jotline",
+  "description": "jotline local channel marketplace",
+  "owner": { "name": "jotline" },
+  "plugins": [
+    {
+      "name": "jotline-channel",
+      "description": "Push one-tap memos into a live Claude Code session as tagged background context.",
+      "category": "productivity",
+      "source": "."
+    }
+  ]
+}

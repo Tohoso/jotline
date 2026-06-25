@@ -1,0 +1,35 @@
+# jotline configuration — copy to config.toml and edit. NEVER commit config.toml.
+# Every key can also be set via env: JOTLINE_<SECTION>_<KEY> (e.g. JOTLINE_SERVER_PORT).
+
+[server]
+# SAFE BIND ONLY. Default loopback. Allowed: loopback / private (RFC1918) /
+# link-local / Tailscale CGNAT (100.64.0.0/10). Public / 0.0.0.0 is refused.
+bind = "127.0.0.1"
+port = 8789
+token_file = "./jotline.token"          # Bearer token (install.sh generates it, chmod 600)
+state_file = "./state/memo-state.json"   # idempotency cursor
+
+[memo]
+timezone = "Asia/Tokyo"   # IANA name, "UTC", or fixed offset like "+09:00"
+tag      = "memo"          # the [tag] written into the daily-log line
+max_len  = 1200            # per-memo char cap (truncated with …)
+redact   = "secrets"       # "off" | "secrets" (default) | "strict"
+# Optional: point at your own module exposing redact(text, profile) for locale rules.
+redact_module = "bridge.redact"
+
+[sinks]
+enabled = ["dailylog"]     # any of: dailylog, jsonl_feed, webhook
+
+[sinks.dailylog]
+dir          = "./daily-log"
+date_format  = "%Y-%m-%d"
+symlink_name = "today.md"  # ./daily-log/today.md -> ./daily-log/<date>.md
+
+# Enable only if you use the optional channel plugin (live in-session surfacing):
+[sinks.jsonl_feed]
+path = "./feed/memo-feed.jsonl"
+
+# Enable only if you want to forward each memo to another service:
+[sinks.webhook]
+url    = ""
+header = ""   # e.g. "Authorization: Bearer xxxxx"

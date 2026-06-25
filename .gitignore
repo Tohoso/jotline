@@ -1,0 +1,20 @@
+# secrets & local config — NEVER commit
+*.token
+config.toml
+
+# runtime data
+daily-log/
+feed/
+state/
+*.jsonl
+
+# python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# node / bun
+node_modules/
+bun.lock
+bun.lockb

@@ -1,0 +1,32 @@
+{
+  "_comment": "Template for an HTTP Shortcuts (Waboodoo) share-target shortcut. The app's exact export schema varies by version, so the reliable path is to CREATE the shortcut manually using android/README.md and copy these field values. Replace __PLACEHOLDERS__.",
+  "shortcut": {
+    "name": "→ jotline",
+    "description": "Share selected text to my agent's daily-log",
+    "method": "POST",
+    "url": "http://__HOST_OR_TAILSCALE_IP__:__PORT__/memo",
+    "headers": {
+      "Authorization": "Bearer __JOTLINE_TOKEN__",
+      "Content-Type": "application/json"
+    },
+    "requestBodyType": "custom_text",
+    "contentType": "application/json",
+    "bodyContent": "{\"text\": {{shared_text}}, \"ts\": \"{{timestamp_iso}}\"}",
+    "responseHandling": "run_silently",
+    "directShare": true,
+    "launcherShortcut": false
+  },
+  "variables": [
+    {
+      "key": "shared_text",
+      "type": "share_text",
+      "note": "Type = 'Allow Receiving Value from Share Dialog'. Apply the app's JSON-escape so quotes/newlines are safe inside the JSON body."
+    },
+    {
+      "key": "timestamp_iso",
+      "type": "timestamp",
+      "format": "yyyy-MM-dd'T'HH:mm:ssXXX",
+      "note": "Optional. The server uses this only to bucket offline-queued memos onto the right day; otherwise it stamps server-side."
+    }
+  ]
+}

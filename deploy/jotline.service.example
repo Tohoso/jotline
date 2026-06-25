@@ -1,0 +1,30 @@
+# jotline bridge — systemd unit template.
+# Copy to /etc/systemd/system/jotline.service, replace <PLACEHOLDERS>, then:
+#   sudo systemctl daemon-reload && sudo systemctl enable --now jotline
+[Unit]
+Description=jotline memo bridge
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=<SERVICE_USER>
+Group=<SERVICE_USER>
+WorkingDirectory=<JOTLINE_DIR>
+Environment=JOTLINE_CONFIG=<JOTLINE_DIR>/config.toml
+ExecStart=<JOTLINE_DIR>/.venv/bin/uvicorn bridge.server:app --host <BIND_ADDR> --port <PORT>
+Restart=on-failure
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+
+# hardening
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=read-only
+# the bridge only needs to write these (daily-log / feed / state); list real paths:
+ReadWritePaths=<JOTLINE_DIR>/daily-log <JOTLINE_DIR>/feed <JOTLINE_DIR>/state
+
+[Install]
+WantedBy=multi-user.target
