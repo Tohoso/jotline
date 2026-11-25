@@ -9,6 +9,7 @@ A `today.md` symlink (configurable name) always points at the current dated file
 from __future__ import annotations
 
 import os
+from datetime import datetime
 from pathlib import Path
 
 from .base import MemoEntry
@@ -35,7 +36,10 @@ class DailyLogSink:
         memfile = self.dir / f"{date_key}.md"
         with memfile.open("a", encoding="utf-8") as f:
             f.write(self._format(entry) + "\n")
-        self._update_symlink(memfile.name)
+        # only the file for the server's current date may become today.md: a memo
+        # carrying an old/future client `ts` must not repoint the agent's "today"
+        if date_key == datetime.now(entry.dt.tzinfo).strftime(self.date_format):
+            self._update_symlink(memfile.name)
 
     def _update_symlink(self, target_name: str) -> None:
         if not self.symlink_name:
