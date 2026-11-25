@@ -136,3 +136,27 @@ def test_memo_cannot_forge_entries_or_smuggle_invisible_text():
 def test_invisible_only_memo_is_empty():
     r = client.post("/memo", json={"text": "​⁦﻿"}, headers=AUTH)
     assert r.status_code == 400
+
+
+# --- request size / shape -------------------------------------------------------
+def test_oversized_body_is_413():
+    big = '{"text":"' + "a" * (server.cfg.max_body_bytes + 10) + '"}'
+    r = client.post("/memo", content=big, headers={**AUTH, "Content-Type": "application/json"})
+    assert r.status_code == 413
+
+
+def test_oversized_chunked_body_is_413():
+    chunk = b"a" * 65536
+    def gen():
+        yield b'{"text":"'
+        for _ in range(server.cfg.max_body_bytes // len(chunk) + 2):
+            yield chunk
+        yield b'"}'
+    r = client.post("/memo", content=gen(), headers={**AUTH, "Content-Type": "application/json"})
+    assert r.status_code == 413
+
+
+def test_non_object_json_is_400_not_500():
+    for body in (b"[1,2]", b'"text"', b"7", b"null"):
+        r = client.post("/memo", content=body, headers={**AUTH, "Content-Type": "application/json"})
+        assert r.status_code == 400, body

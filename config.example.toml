@@ -8,6 +8,7 @@ bind = "127.0.0.1"
 port = 8789
 token_file = "./jotline.token"          # Bearer token (install.sh generates it, chmod 600)
 state_file = "./state/memo-state.json"   # idempotency cursor
+max_body_bytes = 262144                  # larger request bodies are refused (413)
 
 [memo]
 timezone = "Asia/Tokyo"   # IANA name, "UTC", or fixed offset like "+09:00"

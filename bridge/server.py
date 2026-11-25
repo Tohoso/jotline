@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import hmac
 import importlib
+import json
 import sys
 from pathlib import Path
 
@@ -104,18 +105,29 @@ async def memo(request: Request):
     if not want or not hmac.compare_digest(got_b, want_b):
         raise HTTPException(status_code=401, detail="unauthorized")
 
+    limit = cfg.max_body_bytes
+    declared = request.headers.get("content-length", "")
+    if declared.isdigit() and int(declared) > limit:
+        raise HTTPException(status_code=413, detail="body too large")
+    body = bytearray()
+    async for chunk in request.stream():
+        body += chunk
+        if len(body) > limit:
+            raise HTTPException(status_code=413, detail="body too large")
     try:
-        payload = await request.json()
+        payload = json.loads(bytes(body))
     except Exception:
         raise HTTPException(status_code=400, detail="invalid json")
+    if not isinstance(payload, dict):
+        raise HTTPException(status_code=400, detail="json body must be an object")
 
-    raw = (payload or {}).get("text") or ""
+    raw = payload.get("text") or ""
     if not neutralize(str(raw)).strip():
         raise HTTPException(status_code=400, detail="empty text")
 
     # Client `ts` is advisory (lets an offline-queued memo land on its real day);
     # otherwise stamp server-side. Either way the time is rendered in the configured tz.
-    dt = parse_iso((payload or {}).get("ts"), TZ) or tz_now(TZ)
+    dt = parse_iso(payload.get("ts"), TZ) or tz_now(TZ)
 
     safe = REDACT(neutralize(str(raw)), profile=cfg.redact)
     safe = _truncate(safe, cfg.max_len).rstrip()

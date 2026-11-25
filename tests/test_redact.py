@@ -61,3 +61,19 @@ def test_private_key_block_masked():
 def test_no_false_positive_on_hyphenated_words():
     for s in ("sk-learn-is-a-python-library", "task-force-assignment-list", "risk_live_testing_framework"):
         assert redact(s, profile="secrets") == s
+
+
+def test_redaction_is_linear_on_adversarial_input():
+    import time
+    n = 256 * 1024
+    payloads = ["a." * (n // 2), "(1" * (n // 2) + "a", "1 " * (n // 2), "sk-" * (n // 3), "xoxb-" * (n // 5),
+                "eyJ" * (n // 3), "eyJ" + "a" * 20 + "." + "eyJ" * (n // 3), "glpat-" * (n // 6), "-----BEGIN PRIVATE KEY-----" * (n // 27), "Bearer " * (n // 7),
+                "otp 1234 " * (n // 9), "a@" * (n // 2), "a@" + "a." * (n // 2) + "1"]
+    for p in payloads:
+        t = time.perf_counter()
+        redact(p, profile="strict")
+        assert time.perf_counter() - t < 1.0, p[:20]
+
+
+def test_email_still_masked_in_strict():
+    assert redact("x a.b-c+d@mail.example.co.jp y", profile="strict") == "x [EMAIL] y"

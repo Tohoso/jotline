@@ -18,6 +18,7 @@ class Config:
     port: int = 8789
     token_file: str = "./jotline.token"
     state_file: str = "./state/memo-state.json"
+    max_body_bytes: int = 262144       # reject larger request bodies with 413
     timezone: str = "Asia/Tokyo"
     tag: str = "memo"
     max_len: int = 1200
@@ -61,6 +62,7 @@ def _env(cfg: Config) -> None:
     cfg.port = int(g("JOTLINE_SERVER_PORT", cfg.port))
     cfg.token_file = g("JOTLINE_SERVER_TOKEN_FILE", cfg.token_file)
     cfg.state_file = g("JOTLINE_SERVER_STATE_FILE", cfg.state_file)
+    cfg.max_body_bytes = int(g("JOTLINE_SERVER_MAX_BODY_BYTES", cfg.max_body_bytes))
     cfg.timezone = g("JOTLINE_MEMO_TIMEZONE", cfg.timezone)
     cfg.tag = g("JOTLINE_MEMO_TAG", cfg.tag)
     cfg.max_len = int(g("JOTLINE_MEMO_MAX_LEN", cfg.max_len))
@@ -96,6 +98,7 @@ def load_config(path: str | None = None) -> Config:
     cfg.port = int(server.get("port", cfg.port))
     cfg.token_file = server.get("token_file", cfg.token_file)
     cfg.state_file = server.get("state_file", cfg.state_file)
+    cfg.max_body_bytes = int(server.get("max_body_bytes", cfg.max_body_bytes))
     cfg.timezone = memo.get("timezone", cfg.timezone)
     cfg.tag = memo.get("tag", cfg.tag)
     cfg.max_len = int(memo.get("max_len", cfg.max_len))

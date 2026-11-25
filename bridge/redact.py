@@ -26,7 +26,7 @@ _API = re.compile(
     r"|AIza[0-9A-Za-z_\-]{30,}"
     r"|ya29\.[0-9A-Za-z_\-]{20,}"                             # Google OAuth access token
     r"|hf_[A-Za-z0-9]{30,}"                                   # Hugging Face
-    r"|eyJ[A-Za-z0-9_\-]{10,}\.eyJ[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,}"  # JWT
+    r"|(?<![A-Za-z0-9_\-])eyJ[A-Za-z0-9_\-]{10,}\.eyJ[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,}"  # JWT
     r"|Bearer\s+[A-Za-z0-9._\-]{16,})"
 )
 # PEM private key block; an unterminated block is masked to the end of the text
@@ -39,7 +39,9 @@ _OTP_KW = re.compile(
     re.I,
 )
 _PHONE = re.compile(r"(?<![\w.])\+?\d[\d \-().]{7,}\d(?![\w])")
-_EMAIL = re.compile(r"\b[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}\b")
+# start only at the beginning of a local-part run: with \b every "a.a.a..." boundary
+# was a new start that rescanned the rest of the text (quadratic, ~1 s at 32 KiB)
+_EMAIL = re.compile(r"(?<![A-Za-z0-9._%+\-])[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}\b")
 
 
 def _digits(s: str) -> int:
