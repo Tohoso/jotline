@@ -28,3 +28,36 @@ def test_off_is_noop():
 def test_empty_passthrough():
     assert redact("", profile="strict") == ""
     assert redact(None, profile="strict") is None
+
+
+def test_ai_and_cloud_key_formats_masked():
+    keys = [
+        "sk-ant-api03-" + "A1b2C3d4E5f6G7h8I9j0" * 4 + "-xyzAA",          # Anthropic
+        "sk-proj-" + "Ab12Cd34Ef56Gh78Ij90" * 3 + "_Kl-Mn",               # OpenAI project
+        "sk-svcacct-" + "Ab12Cd34Ef56Gh78Ij90_-x",                        # OpenAI service account
+        "sk_live_" + "51Hx9aBcDeFgHiJkLmNoPq",                            # Stripe
+        "rk_test_" + "51Hx9aBcDeFgHiJkLmNoPq",
+        "gho_" + "abcdefghijklmnopqrstuvwxyz0123456789",                  # GitHub OAuth
+        "ghs_" + "abcdefghijklmnopqrstuvwxyz0123456789",
+        "glpat-" + "abcdefghij1234567890",                                # GitLab
+        "ASIA" + "ABCDEFGHIJKLMNOP",                                      # AWS STS
+        "xoxe-" + "1-abcdefghij",                                         # Slack
+        "ya29." + "a0AfH6SMBx1234567890abcdef",                           # Google OAuth
+        "hf_" + "abcdefghijklmnopqrstuvwxyzABCDEF",                       # Hugging Face
+        "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.dozjgNryP4J3jVmNHl0w5N_XgL0n3I9PlFUP0THsR8U",
+    ]
+    for k in keys:
+        out = redact(f"note {k} end", profile="secrets")
+        assert k[:12] not in out and "[SECRET]" in out, k
+
+
+def test_private_key_block_masked():
+    pem = "-----BEGIN OPENSSH PRIVATE KEY-----\nb3BlbnNzaC1rZXktdjEAAAAA\n-----END OPENSSH PRIVATE KEY-----"
+    out = redact("key:\n" + pem + "\nafter", profile="secrets")
+    assert "b3BlbnNz" not in out and out.endswith("[SECRET]\nafter")
+    assert "b3BlbnNz" not in redact("-----BEGIN RSA PRIVATE KEY-----\nb3BlbnNz", profile="secrets")
+
+
+def test_no_false_positive_on_hyphenated_words():
+    for s in ("sk-learn-is-a-python-library", "task-force-assignment-list", "risk_live_testing_framework"):
+        assert redact(s, profile="secrets") == s

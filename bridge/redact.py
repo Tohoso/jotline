@@ -15,14 +15,22 @@ from __future__ import annotations
 import re
 
 _API = re.compile(
-    r"(?:sk-[A-Za-z0-9]{16,}"
-    r"|ghp_[A-Za-z0-9]{20,}"
+    r"(?:sk-(?:ant|proj|svcacct|admin)-[A-Za-z0-9_\-]{20,}"   # Anthropic / OpenAI project & service keys
+    r"|sk-[A-Za-z0-9]{16,}"
+    r"|(?<![A-Za-z0-9])[sr]k_(?:live|test)_[A-Za-z0-9]{16,}"  # Stripe secret / restricted
+    r"|gh[pousr]_[A-Za-z0-9]{20,}"
     r"|github_pat_[A-Za-z0-9_]{20,}"
-    r"|AKIA[0-9A-Z]{12,}"
-    r"|xox[baprs]-[A-Za-z0-9-]{10,}"
+    r"|glpat-[A-Za-z0-9_\-]{20,}"
+    r"|(?:AKIA|ASIA)[0-9A-Z]{12,}"
+    r"|xox[abposre]-[A-Za-z0-9-]{10,}"
     r"|AIza[0-9A-Za-z_\-]{30,}"
+    r"|ya29\.[0-9A-Za-z_\-]{20,}"                             # Google OAuth access token
+    r"|hf_[A-Za-z0-9]{30,}"                                   # Hugging Face
+    r"|eyJ[A-Za-z0-9_\-]{10,}\.eyJ[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,}"  # JWT
     r"|Bearer\s+[A-Za-z0-9._\-]{16,})"
 )
+# PEM private key block; an unterminated block is masked to the end of the text
+_PEM = re.compile(r"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----.*?(?:-----END [A-Z0-9 ]*PRIVATE KEY-----|\Z)", re.S)
 # 13-16 digit runs (space/hyphen separated) — gated on actual digit count
 _CARD = re.compile(r"(?<!\d)(?:\d[ -]?){13,16}(?!\d)")
 # OTP only when a strong keyword sits nearby (avoids masking ordinary numbers)
@@ -55,7 +63,8 @@ def redact(text, profile: str = "secrets"):
     """Mask sensitive values. Empty/None passes through unchanged."""
     if not text or profile == "off":
         return text
-    s = _API.sub("[SECRET]", text)
+    s = _PEM.sub("[SECRET]", text)
+    s = _API.sub("[SECRET]", s)
     s = _CARD.sub(lambda m: "[CARD]" if _digits(m.group()) >= 13 else m.group(), s)
     s = _otp(s)
     if profile == "strict":
