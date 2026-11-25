@@ -12,7 +12,8 @@ echo "jotline install @ $ROOT"
 
 # 1) token
 if [ ! -f jotline.token ]; then
-  python3 -c "import secrets;print(secrets.token_urlsafe(32))" > jotline.token
+  # umask 077 in a subshell: the file is never readable by others, not even briefly
+  ( umask 077; python3 -c "import secrets;print(secrets.token_urlsafe(32))" > jotline.token )
   chmod 600 jotline.token
   echo "  + generated jotline.token (chmod 600)"
 else
@@ -28,8 +29,8 @@ else
 fi
 
 # 3) runtime dirs
-mkdir -p daily-log feed state
-echo "  + ensured daily-log/ feed/ state/"
+mkdir -p -m 700 daily-log feed state
+echo "  + ensured daily-log/ feed/ state/ (new dirs are owner-only)"
 
 # 4) venv + deps
 if [ ! -d .venv ]; then

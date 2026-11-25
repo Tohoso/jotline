@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 
 from .base import MemoEntry
@@ -12,7 +13,7 @@ class JsonlFeedSink:
         self.path = Path(path)
 
     def write(self, entry: MemoEntry) -> None:
-        self.path.parent.mkdir(parents=True, exist_ok=True)
+        self.path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
         rec = {
             "body": entry.text,
             "tag": entry.tag,
@@ -20,5 +21,6 @@ class JsonlFeedSink:
             "iso": entry.dt.isoformat(timespec="seconds"),
             "dedup_key": entry.dedup_key,
         }
-        with self.path.open("a", encoding="utf-8") as f:
+        fd = os.open(self.path, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o600)
+        with os.fdopen(fd, "a", encoding="utf-8") as f:
             f.write(json.dumps(rec, ensure_ascii=False) + "\n")

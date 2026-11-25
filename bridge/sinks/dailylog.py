@@ -31,10 +31,12 @@ class DailyLogSink:
         return "\n".join(out)
 
     def write(self, entry: MemoEntry) -> None:
-        self.dir.mkdir(parents=True, exist_ok=True)
+        self.dir.mkdir(parents=True, exist_ok=True, mode=0o700)
         date_key = entry.dt.strftime(self.date_format)
         memfile = self.dir / f"{date_key}.md"
-        with memfile.open("a", encoding="utf-8") as f:
+        # new files are owner-only: memos are private thoughts, not world-readable logs
+        fd = os.open(memfile, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o600)
+        with os.fdopen(fd, "a", encoding="utf-8") as f:
             f.write(self._format(entry) + "\n")
         # only the file for the server's current date may become today.md: a memo
         # carrying an old/future client `ts` must not repoint the agent's "today"

@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 from datetime import datetime
 from pathlib import Path
 
@@ -31,12 +32,14 @@ class DedupState:
         return {}
 
     def _save(self, state: dict) -> None:
-        self.path.parent.mkdir(parents=True, exist_ok=True)
+        self.path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
         if len(state) > MAX_KEYS:
             for k in list(state.keys())[: len(state) - MAX_KEYS]:
                 state.pop(k, None)
         tmp = self.path.with_suffix(self.path.suffix + ".tmp")
-        tmp.write_text(json.dumps(state, ensure_ascii=False, indent=2), encoding="utf-8")
+        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(json.dumps(state, ensure_ascii=False, indent=2))
         tmp.replace(self.path)
 
     def check_and_record(self, key: str, ts_iso: str) -> bool:
