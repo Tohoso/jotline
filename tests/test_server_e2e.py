@@ -113,3 +113,10 @@ def test_ipv4_mapped_public_is_not_safe():
     from bridge.config import is_safe_bind
     assert is_safe_bind("::ffff:8.8.8.8") is False
     assert is_safe_bind("::ffff:10.0.0.1") is True
+
+
+# --- non-ASCII Authorization must be 401, not 500 ------------------------------
+def test_non_ascii_authorization_is_401_not_500():
+    st, _ = _asgi("POST", "/memo", ("127.0.0.1", 8789),
+                  {"Authorization": "Bearer \xe9\xe9".encode("latin-1")}, b'{"text":"x"}')
+    assert st == 401

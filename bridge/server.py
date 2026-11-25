@@ -96,7 +96,11 @@ async def memo(request: Request):
     _require_safe_listener(request)
     want = _token()
     got = request.headers.get("authorization", "")
-    if not want or not hmac.compare_digest(got, f"Bearer {want}"):
+    # compare bytes: hmac.compare_digest raises TypeError on non-ASCII str, which
+    # turned a junk header into an unauthenticated 500 with a traceback in the log
+    got_b = got.encode("latin-1", "replace")
+    want_b = f"Bearer {want}".encode("utf-8")
+    if not want or not hmac.compare_digest(got_b, want_b):
         raise HTTPException(status_code=401, detail="unauthorized")
 
     try:
