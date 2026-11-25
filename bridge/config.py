@@ -42,6 +42,8 @@ def is_safe_bind(addr: str) -> bool:
         ip = ipaddress.ip_address(addr)
     except ValueError:
         return False
+    if getattr(ip, "ipv4_mapped", None):  # ::ffff:a.b.c.d -> judge the IPv4 address
+        ip = ip.ipv4_mapped
     if ip.is_unspecified:  # 0.0.0.0 / ::
         return False
     if ip.is_loopback or ip.is_private or ip.is_link_local:

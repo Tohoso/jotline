@@ -12,7 +12,8 @@ User=<SERVICE_USER>
 Group=<SERVICE_USER>
 WorkingDirectory=<JOTLINE_DIR>
 Environment=JOTLINE_CONFIG=<JOTLINE_DIR>/config.toml
-ExecStart=<JOTLINE_DIR>/.venv/bin/uvicorn bridge.server:app --host <BIND_ADDR> --port <PORT>
+# bind/port are read from config.toml and validated (do not pass --host by hand)
+ExecStart=<JOTLINE_DIR>/.venv/bin/python -m bridge
 Restart=on-failure
 RestartSec=5
 StandardOutput=journal

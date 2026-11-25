@@ -51,10 +51,10 @@ cat <<EOF
 next steps
 ----------
 run (foreground):
-  JOTLINE_CONFIG=$ROOT/config.toml $ROOT/.venv/bin/uvicorn bridge.server:app --host $BIND --port $PORT
+  cd $ROOT && JOTLINE_CONFIG=$ROOT/config.toml $ROOT/.venv/bin/python -m bridge   # listens on bind=$BIND port=$PORT
 
 run (systemd): edit deploy/jotline.service.example -> /etc/systemd/system/jotline.service
-  <SERVICE_USER>=$(whoami)  <JOTLINE_DIR>=$ROOT  <BIND_ADDR>=$BIND  <PORT>=$PORT
+  <SERVICE_USER>=$(whoami)  <JOTLINE_DIR>=$ROOT   (bind/port come from config.toml)
   sudo systemctl daemon-reload && sudo systemctl enable --now jotline
 
 your bearer token (put it in the Android HTTP Shortcuts header):

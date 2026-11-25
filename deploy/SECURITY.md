@@ -11,13 +11,16 @@ jotline appends text to a daily-log that **your AI agent reads as trusted backgr
 - **Goal:** keep both gates strong — network reachability *and* the token.
 
 ## Defaults that protect you
-1. **Safe bind.** Default `127.0.0.1`. The config validator refuses `0.0.0.0` and any public address; it allows only loopback, RFC1918 private, link-local, and Tailscale CGNAT (`100.64.0.0/10`). Overriding requires an explicit `--i-understand-this-is-public` / `JOTLINE_ALLOW_PUBLIC_BIND=1`.
+1. **Safe bind.** Default `127.0.0.1`. The config validator refuses `0.0.0.0` and any public address; it allows only loopback, RFC1918 private, link-local, and Tailscale CGNAT (`100.64.0.0/10`). Overriding requires an explicit `--i-understand-this-is-public` / `JOTLINE_ALLOW_PUBLIC_BIND=1`. Start the bridge with `python -m bridge` so the validated address is the one actually listened on; in addition, every request is checked against the socket's real local address, so a hand-written `uvicorn --host 0.0.0.0` answers `403` on public interfaces instead of silently exposing the endpoint.
 2. **Mandatory bearer token.** `install.sh` generates a 32-byte URL-safe token (`chmod 600`). The server fails closed if the token file is missing/empty, and compares in constant time. Treat the token like a password.
 3. **Redaction before write.** `[memo].redact` defaults to `secrets`, so tokens/cards/OTPs in a memo are masked before they ever reach the log or any downstream sink.
 4. **systemd hardening.** The unit template sets `NoNewPrivileges`, `PrivateTmp`, `ProtectSystem=strict`, `ProtectHome=read-only`, and scopes `ReadWritePaths` to the data dirs only.
 
 ## Recommended transport: Tailscale
 Bind to your host's Tailscale IP (or keep loopback + `tailscale serve`). The tailnet gives **device-level WireGuard authentication and encryption**, so the bearer token is defense-in-depth rather than the only gate, and there is **no public attack surface and no inbound firewall hole**. This is strictly better than port-forwarding. See `tailscale.md`.
+
+## Plain HTTP on a LAN sends the token in cleartext
+A private (RFC1918) bind is allowed, but without Tailscale or TLS the bearer token and every memo cross the Wi-Fi/LAN unencrypted. Anyone who can sniff or ARP-spoof that network can copy the token. Use Tailscale or a TLS proxy for anything beyond loopback.
 
 ## If you must use plain HTTP/TLS instead
 Do **not** expose the raw uvicorn port to the internet. Put a reverse proxy (Caddy/nginx) terminating TLS in front of a loopback-bound bridge. uvicorn's own `--ssl-*` flags work but a proxy is preferred. Rotate the token if it may have leaked (regenerate `jotline.token`, restart, update the phone shortcut).

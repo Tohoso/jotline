@@ -31,7 +31,7 @@ your memo app  →  Share (~2 taps)  →  jotline bridge  →  daily-log/2026-06
 git clone <your-fork> jotline && cd jotline
 bash deploy/install.sh          # generates a token, scaffolds config.toml, creates the venv
 # edit config.toml: set [server].bind (Tailscale IP recommended), [memo].tag, sinks
-# run it (install.sh prints the exact uvicorn command + your token + a smoke test)
+# run it: python -m bridge   (install.sh prints the exact command + your token + a smoke test)
 ```
 Then set up your phone with `android/README.md`, using the URL + token from the installer.
 

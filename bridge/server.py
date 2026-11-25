@@ -4,8 +4,11 @@
     POST /memo    -> append a one-tap shared memo to the configured sinks
 
 Auth: Bearer token from `[server].token_file` (constant-time compare, fail-closed).
-Run: uvicorn bridge.server:app --host <bind> --port <port>
+Run: python -m bridge   (listens on [server].bind / [server].port from the config)
 (use deploy/install.sh to generate config + token and print the exact command).
+
+Safe-bind is enforced per request on the socket's real local address, so running
+`uvicorn bridge.server:app --host 0.0.0.0` directly cannot bypass the validator.
 """
 from __future__ import annotations
 
@@ -16,7 +19,7 @@ from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
 
-from .config import load_config
+from .config import is_safe_bind, load_config
 from .idempotency import DedupState, make_key
 from .sinks import MemoEntry, build_sinks
 from .timestamp import now as tz_now
@@ -54,16 +57,43 @@ def _truncate(s: str, limit: int) -> str:
     return s[: limit - 1] + "…" if len(s) > limit else s
 
 
+def listener_is_safe(server) -> bool:
+    """`server` is the ASGI scope's (local_host, local_port) for this connection.
+
+    uvicorn fills it from getsockname() of the accepted socket, so for a 0.0.0.0
+    listener it is the concrete interface the client reached. Requests that arrive on
+    a public interface are refused unless allow_public_bind is set. Unix sockets
+    (port None) and non-IP test transports are not network listeners and pass."""
+    if cfg.allow_public_bind or not server:
+        return True
+    host, port = server[0], (server[1] if len(server) > 1 else None)
+    if port is None:
+        return True
+    try:
+        import ipaddress
+        ipaddress.ip_address(str(host).split("%", 1)[0])
+    except ValueError:
+        return True
+    return is_safe_bind(str(host).split("%", 1)[0])
+
+
+def _require_safe_listener(request: Request) -> None:
+    if not listener_is_safe(request.scope.get("server")):
+        raise HTTPException(status_code=403, detail="refused: request arrived on a non-private interface")
+
+
 app = FastAPI(title="jotline")
 
 
 @app.get("/health")
-def health():
+def health(request: Request):
+    _require_safe_listener(request)
     return {"ok": True, "ts": tz_now(TZ).isoformat(timespec="seconds")}
 
 
 @app.post("/memo")
 async def memo(request: Request):
+    _require_safe_listener(request)
     want = _token()
     got = request.headers.get("authorization", "")
     if not want or not hmac.compare_digest(got, f"Bearer {want}"):

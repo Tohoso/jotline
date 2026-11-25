@@ -59,3 +59,57 @@ def test_dedup_same_minute():
     client.post("/memo", json={"text": "dup line zzz"}, headers=AUTH)
     r2 = client.post("/memo", json={"text": "dup line zzz"}, headers=AUTH)
     assert r2.json().get("dedup") is True
+
+
+# --- helpers for raw ASGI calls with a chosen local (server) address -------------
+import asyncio  # noqa: E402
+import json as _json  # noqa: E402
+
+
+def _asgi(method, path, server, headers=None, body=b""):
+    hdrs = [(k.lower().encode("latin-1"), v if isinstance(v, bytes) else v.encode("latin-1"))
+            for k, v in (headers or {}).items()]
+    scope = {"type": "http", "asgi": {"version": "3.0"}, "http_version": "1.1", "method": method,
+             "scheme": "http", "path": path, "raw_path": path.encode(), "query_string": b"",
+             "root_path": "", "headers": hdrs, "client": ("127.0.0.1", 50000), "server": server}
+    sent = {"status": None, "body": b""}
+    msgs = [{"type": "http.request", "body": body, "more_body": False}]
+
+    async def receive():
+        return msgs.pop(0) if msgs else {"type": "http.disconnect"}
+
+    async def send(m):
+        if m["type"] == "http.response.start":
+            sent["status"] = m["status"]
+        elif m["type"] == "http.response.body":
+            sent["body"] += m.get("body", b"")
+
+    asyncio.run(server_app(scope, receive, send))
+    return sent["status"], sent["body"]
+
+
+server_app = server.app
+
+
+# --- GHSA draft 1: safe-bind enforced on the real listener ----------------------
+def test_request_on_public_interface_is_refused():
+    st, _ = _asgi("POST", "/memo", ("8.8.8.8", 8789), AUTH, b'{"text":"x"}')
+    assert st == 403
+    st, _ = _asgi("GET", "/health", ("8.8.8.8", 8789))
+    assert st == 403
+
+
+def test_request_on_private_or_tailscale_interface_passes_to_auth():
+    for host in ("127.0.0.1", "::1", "192.168.1.10", "100.101.102.103", "::ffff:127.0.0.1"):
+        st, _ = _asgi("POST", "/memo", (host, 8789), {"Authorization": "Bearer nope"}, b'{"text":"x"}')
+        assert st == 401, host
+
+
+def test_unix_socket_listener_passes():
+    assert server.listener_is_safe(("/run/jotline.sock", None)) is True
+
+
+def test_ipv4_mapped_public_is_not_safe():
+    from bridge.config import is_safe_bind
+    assert is_safe_bind("::ffff:8.8.8.8") is False
+    assert is_safe_bind("::ffff:10.0.0.1") is True
