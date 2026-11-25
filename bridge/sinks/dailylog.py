@@ -22,7 +22,8 @@ class DailyLogSink:
 
     def _format(self, entry: MemoEntry) -> str:
         hhmm = entry.dt.strftime("%H:%M")
-        lines = entry.text.split("\n")
+        # splitlines(): any line boundary (not only "\n") becomes a prefixed continuation
+        lines = entry.text.splitlines() or [""]
         out = [f"- {hhmm} [{entry.tag}] {lines[0]}"]
         for ln in lines[1:]:
             out.append(f"  │{entry.tag}│ {ln}")

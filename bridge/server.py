@@ -21,6 +21,7 @@ from fastapi import FastAPI, HTTPException, Request
 
 from .config import is_safe_bind, load_config
 from .idempotency import DedupState, make_key
+from .sanitize import neutralize
 from .sinks import MemoEntry, build_sinks
 from .timestamp import now as tz_now
 from .timestamp import parse_iso, resolve_tz
@@ -109,14 +110,14 @@ async def memo(request: Request):
         raise HTTPException(status_code=400, detail="invalid json")
 
     raw = (payload or {}).get("text") or ""
-    if not str(raw).strip():
+    if not neutralize(str(raw)).strip():
         raise HTTPException(status_code=400, detail="empty text")
 
     # Client `ts` is advisory (lets an offline-queued memo land on its real day);
     # otherwise stamp server-side. Either way the time is rendered in the configured tz.
     dt = parse_iso((payload or {}).get("ts"), TZ) or tz_now(TZ)
 
-    safe = REDACT(str(raw), profile=cfg.redact)
+    safe = REDACT(neutralize(str(raw)), profile=cfg.redact)
     safe = _truncate(safe, cfg.max_len).rstrip()
 
     key = make_key(safe, dt)
