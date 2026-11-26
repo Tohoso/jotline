@@ -1,6 +1,6 @@
 {
   "name": "jotline-channel",
   "description": "Optional jotline channel — pushes your one-tap memos into a live Claude Code session as provenance-tagged background context. Tails the bridge's JSONL feed. Push-only, no tools, no reply path.",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "keywords": ["jotline", "memo", "channel", "mcp"]
 }

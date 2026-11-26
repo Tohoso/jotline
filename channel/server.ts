@@ -23,7 +23,7 @@ const FEED_PATH = process.env.JOTLINE_FEED ?? './feed/memo-feed.jsonl'
 const POLL_MS = Number(process.env.JOTLINE_POLL_MS ?? 3000)
 
 const mcp = new Server(
-  { name: 'jotline', version: '1.0.0' },
+  { name: 'jotline', version: '1.0.1' },
   {
     capabilities: {
       tools: {},
