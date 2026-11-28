@@ -6,7 +6,7 @@ set -e
 cd "$(dirname "$0")/../channel"
 
 command -v bun >/dev/null || { echo "SKIP: bun not installed"; exit 0; }
-bun install --no-summary >/dev/null 2>&1
+bun install --frozen-lockfile --no-summary >/dev/null 2>&1
 
 TMP="$(mktemp -d)"
 FEED="$TMP/feed.jsonl"; : > "$FEED"

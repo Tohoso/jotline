@@ -38,7 +38,9 @@ if [ ! -d .venv ]; then
   echo "  + created .venv"
 fi
 ./.venv/bin/pip install -q --upgrade pip >/dev/null
-./.venv/bin/pip install -q -r bridge/requirements.txt >/dev/null
+# pinned versions with sha256 hashes (bridge/requirements.lock, generated from requirements.txt by
+# `uv pip compile --universal --generate-hashes --python-version 3.11`); pip refuses anything unhashed
+./.venv/bin/pip install -q --require-hashes -r bridge/requirements.lock >/dev/null
 echo "  + installed bridge deps"
 
 # 5) validate config (catches unsafe bind early)
