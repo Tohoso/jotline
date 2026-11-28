@@ -160,3 +160,22 @@ def test_non_object_json_is_400_not_500():
     for body in (b"[1,2]", b'"text"', b"7", b"null"):
         r = client.post("/memo", content=body, headers={**AUTH, "Content-Type": "application/json"})
         assert r.status_code == 400, body
+
+
+# --- 1.0.2: review finding 2 (docs/openapi exposed, safe-bind only inside two routes) ---
+def test_docs_and_openapi_are_not_served():
+    for path in ("/docs", "/redoc", "/openapi.json"):
+        assert client.get(path).status_code == 404, path
+
+
+def test_public_interface_is_refused_on_every_path():
+    for method, path in (("GET", "/openapi.json"), ("GET", "/docs"), ("GET", "/nope"), ("PUT", "/memo")):
+        st, _ = _asgi(method, path, ("8.8.8.8", 8789))
+        assert st == 403, (method, path)
+
+
+# --- 1.0.2: review finding 4 (lone surrogate in memo text was an unhandled 500) ---
+def test_lone_surrogate_memo_is_not_a_server_error():
+    st, _ = _asgi("POST", "/memo", ("127.0.0.1", 8789), {**AUTH, "content-type": "application/json"},
+                  b'{"text":"note \\ud800 tail"}')
+    assert st == 200

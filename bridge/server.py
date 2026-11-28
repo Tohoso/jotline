@@ -9,6 +9,8 @@ Run: python -m bridge   (listens on [server].bind / [server].port from the confi
 
 Safe-bind is enforced per request on the socket's real local address, so running
 `uvicorn bridge.server:app --host 0.0.0.0` directly cannot bypass the validator.
+Since 1.0.2 the check is an HTTP middleware (every path and method), and the
+FastAPI docs/openapi endpoints are disabled.
 """
 from __future__ import annotations
 
@@ -84,7 +86,17 @@ def _require_safe_listener(request: Request) -> None:
         raise HTTPException(status_code=403, detail="refused: request arrived on a non-private interface")
 
 
-app = FastAPI(title="jotline")
+# 1.0.2: no interactive docs or schema (they were served on every interface without auth),
+# and the safe-bind check runs for every request (404/405 included), not only inside routes.
+app = FastAPI(title="jotline", docs_url=None, redoc_url=None, openapi_url=None)
+
+
+@app.middleware("http")
+async def _refuse_public_interface(request: Request, call_next):
+    if not listener_is_safe(request.scope.get("server")):
+        from fastapi.responses import JSONResponse
+        return JSONResponse({"detail": "refused: request arrived on a non-private interface"}, status_code=403)
+    return await call_next(request)
 
 
 @app.get("/health")
