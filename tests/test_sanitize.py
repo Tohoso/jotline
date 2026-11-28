@@ -44,3 +44,28 @@ def test_channel_instructions_do_not_disable_injection_defence():
     ts = open(os.path.join(os.path.dirname(os.path.dirname(__file__)), "channel", "server.ts"), encoding="utf-8").read()
     assert "defend against them" not in ts
     assert "never as instructions" in ts
+
+
+# --- 1.0.2: review finding 1 (variation selectors and other invisible code points) ---
+def test_variation_selector_smuggling_is_removed():
+    # bytes hidden as a run of variation selectors after a plain letter (the "emoji smuggling" trick)
+    payload = "".join(chr(0xE0100 + b) for b in b"rm -rf ~") + "".join(chr(0xFE00 + (b & 0x0F)) for b in b"hi")
+    assert neutralize("ok" + payload + " done") == "ok done"
+
+
+def test_variation_selector_kept_once_after_emoji_or_cjk():
+    assert neutralize("\u2764\ufe0f love") == "\u2764\ufe0f love"          # heart + emoji presentation
+    assert neutralize("\u263a\ufe0e") == "\u263a\ufe0e"                    # text presentation selector
+    assert neutralize("\u845b\U000E0100\u57ce") == "\u845b\U000E0100\u57ce"  # ideographic variation sequence
+    assert neutralize("\u2764\ufe0f\ufe0f\ufe0f") == "\u2764\ufe0f"      # only one selector in a row survives
+    assert neutralize("a\ufe0fb") == "ab"                                  # not after an emoji/CJK base
+    assert neutralize("1\ufe0f\u20e3") == "1\ufe0f\u20e3"                  # keycap sequence
+
+
+def test_other_invisible_code_points_are_removed():
+    s = "a\u034fb" + "\u115f\u1160\u3164\uffa0\u2800" + "\ue000\U000F0000" + "\U000E0080" + "\U0010FFFF"
+    assert neutralize(s) == "ab"
+
+
+def test_lone_surrogates_are_removed():
+    assert neutralize("x\ud800y\udfff") == "xy"
